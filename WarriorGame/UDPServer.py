@@ -1,5 +1,6 @@
 from socket import *
 import os
+import json
 
 # ------------------ Warrior კლას ------------------
 class WarriorAttributes:
@@ -33,6 +34,22 @@ class WarriorAttributes:
             f"Slaying Potion: {format_value(self.slaying_potion)}\n"
             f"Healing Potion: {format_value(self.healing_potion)}"
         )
+    
+    def getWarrior(name):
+        return warriors.get(name)
+    
+    def to_dict(self): #Cant pass objects through socket, so must convert into dictionary/string, for functionality
+        return {
+        "name": self.name,
+        "lives": self.lives,
+        "avatar": self.avatar,
+        "sword": self.sword,
+        "shield": self.shield,
+        "slaying_potion": self.slaying_potion,
+        "healing_potion": self.healing_potion,
+    }
+    
+        
 
 # ------------------ Server Setup ------------------
 serverPort = 12000
@@ -40,8 +57,9 @@ serverSocket = socket(AF_INET, SOCK_DGRAM)
 serverSocket.bind(('', serverPort))
 
 print("Server is running...")
-
 warriors = WarriorAttributes.initialize_warriors()
+
+
 
 if not os.path.exists("avatars"):
     os.makedirs("avatars")
@@ -97,15 +115,20 @@ while True:
             if name not in warriors or warriors[name].password != password:
                 modifiedMessage = "Invalid|credentials"
             else:
-                warrior = warriors[name]
+                warriorData = warriors[name]
+                data = warriorData.to_dict()
 
-                if warrior.lives == 0:
+                if warriorData.lives == 0:
                     modifiedMessage = f"Invalid|No lives left"
                 else:
                     modifiedMessage = f"Welcome|{name}\n"
-                    modifiedMessage += warrior.display_warrior()
-
+                    modifiedMessage += f"{warriorData.display_warrior()} | {json.dumps(data)}"
         else:
             modifiedMessage = "Unknown command."
 
     serverSocket.sendto(modifiedMessage.encode(), clientAddress)
+
+
+
+
+    
